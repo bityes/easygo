@@ -1,0 +1,2 @@
+#! /bin/bash
+epython3 $ARGO_GO/tools/upgrader.py $*

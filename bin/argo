@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+function func_get_conf() {
+  SECTION=$1
+  OPTION=$2
+  FILE=$3
+  VALUE=`awk -F '=' '/\['$SECTION'\]/{a=1}a==1&&$1~/'$OPTION'/{print $2;exit}' $FILE`
+  VALUE=${VALUE// /}
+  echo $VALUE
+}
+
+if [ "$1" == "mysql" ];then
+  MYSQL_PASSWORD=$(func_get_conf CONFIG mysql_password "$ARGO_GO"/sys/conf)
+  mysql -uroot -p"$MYSQL_PASSWORD"
+  exit 0
+fi
+
+"$ARGO_GO"/env/python3/bin/python3 "$ARGO_GO"/tools/kits.py $*
+
+
+

@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+
+if [ "$(whoami)" != "argo" ];then
+  echo "argo permission need"
+  exit 1
+fi
+
+while [[ $# -ge 1 ]]; do
+  case $1 in
+     -server )
+      SERVER=$2
+      shift 2
+      ;;
+    -prefix )
+      PREFIX=$2
+      shift 2
+      ;;
+    -get )
+      GET_NAME=$2
+      shift 2
+      ;;
+    -install )
+      INSTALL_NAME=$2
+      shift 2
+      ;;
+    -uninstall )
+      UNINSTALL_NAME=$2
+      shift 2
+      ;;
+    -args )
+      ARGS=$2
+      shift 2
+      ;;
+    -y )
+      YES=true
+      shift
+      ;;
+    -basepath )
+      BASE_PATH=$2
+      shift 2
+      ;;
+    -run_user )
+      RUN_USER=$2
+      shift 2
+      ;;
+    -h )
+      echo "-server    default:ark1"
+      echo "-prefix    server:basepath[/prefix]"
+      echo "-get       get app name"
+      echo "-install   install app name"
+      echo "-uninstall uninstall app name"
+      echo "-args      -args "" "
+      echo "-y         really get or install"
+      echo "-h                help info"
+      shift
+      exit 0
+      ;;
+    * )
+    echo "undefined:$1"
+    exit 1
+    ;;
+  esac
+done
+
+THIS_PATH=$(cd "$(dirname "$0")" && pwd)
+
+if [ "$SERVER" = "" ];then
+  SERVER=ark1
+fi
+if [ "$PREFIX" = "" ];then
+  PREFIX="argo"
+fi
+if [ "$BASE_PATH" = "" ];then
+  BASE_PATH='/home/argo/easygo/files/upgrade'
+fi
+if [ "$RUN_USER" = "" ];then
+  RUN_USER="argo"
+fi
+
+FLAG_SAME_HOST=false
+if [[ $SERVER = $HOSTNAME* ]]; then
+  FLAG_SAME_HOST=true
+fi
+
+if  [[ "$GET_NAME" != "" ||  "$INSTALL_NAME" != "" ]];then
+  if [ "$YES" != "true" ];then
+    ssh  $SERVER ls $BASE_PATH/$PREFIX
+    exit 0
+  fi
+
+  if [ ! -d $BASE_PATH ];then
+    mkdir -p $BASE_PATH
+    sudo chown -R $RUN_USER:$RUN_USER $BASE_PATH
+  fi
+  if [ "$FLAG_SAME_HOST" = "false" ];then
+    mkdir -p "$BASE_PATH/$PREFIX"
+
+    if [ "$GET_NAME" != "" ];then
+      echo "get $GET_NAME"
+      rm -rf "$BASE_PATH/$PREFIX"/"$GET_NAME"
+      scp -rq $SERVER:$BASE_PATH/$PREFIX/"$GET_NAME" "$BASE_PATH/$PREFIX"
+    fi
+    if [ "$INSTALL_NAME" != "" ];then
+      echo "get $INSTALL_NAME"
+      rm -rf "$BASE_PATH/$PREFIX"/"$INSTALL_NAME"
+      scp -rq $SERVER:$BASE_PATH/$PREFIX/"$INSTALL_NAME" "$BASE_PATH/$PREFIX"
+    fi
+    sudo chown -R $RUN_USER:$RUN_USER "$BASE_PATH/$PREFIX"
+  else
+    echo "same host no need download"
+  fi
+
+  if [ "$INSTALL_NAME" != "" ];then
+    echo "auto.sh -install $ARGS"
+    if [ "$ARGS" != "" ];then
+      sudo sh $BASE_PATH/$PREFIX/"$INSTALL_NAME"/auto.sh -install "$ARGS"
+    else
+      sudo sh $BASE_PATH/$PREFIX/"$INSTALL_NAME"/auto.sh -install
+    fi
+  fi
+  exit 0
+fi
+
+if  [ "$UNINSTALL_NAME" != "" ];then
+  if [ "$YES" != "true" ];then
+    ls  $BASE_PATH/$PREFIX/"$UNINSTALL_NAME"
+    exit 0
+  fi
+  echo "auto.sh -uninstall $ARGS"
+  if [ "$ARGS" != "" ];then
+    sudo sh $BASE_PATH/$PREFIX/"$UNINSTALL_NAME"/auto.sh -uninstall "$ARGS"
+  else
+    sudo sh $BASE_PATH/$PREFIX/"$UNINSTALL_NAME"/auto.sh -uninstall
+  fi
+  exit 0
+fi
+
+
